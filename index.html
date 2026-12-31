@@ -935,6 +935,7 @@
                     <th>No Invoice</th>
                     <th>Receipt</th>
                     <th>Jenis Order</th>
+                    <th>Jasa Kirim</th>
                     <th class="num">Value Sales</th>
                     <th>Nama PIC</th>
                     <th>Nama Customer</th>
@@ -1642,6 +1643,7 @@
         g.pic.toLowerCase().includes(q) ||
         g.customer.toLowerCase().includes(q) ||
         g.phone.toLowerCase().includes(q) ||
+          g.courier.toLowerCase().includes(q) ||
         g.items.some(it => it.article.toLowerCase().includes(q) || it.product.toLowerCase().includes(q))
       );
     }
@@ -1677,6 +1679,7 @@
         <span>PIC: <strong>${group.pic}</strong></span>
         <span>Member: <strong>${group.member}</strong></span>
         <span>Customer: <strong>${group.customer}</strong></span>
+        <span>Jasa Kirim: <strong>${group.courier}</strong></span>
       `;
       document.getElementById("lookupItemsBody").innerHTML = group.items.map((it, idx) => `
         <tr>
@@ -1794,6 +1797,7 @@
           g.pic.toLowerCase().includes(q) ||
           g.customer.toLowerCase().includes(q) ||
           g.phone.toLowerCase().includes(q) ||
+          g.courier.toLowerCase().includes(q) ||
           g.items.some(it => it.article.toLowerCase().includes(q) || it.product.toLowerCase().includes(q));
         return matchPic && matchQ;
       });
@@ -1802,12 +1806,13 @@
           <td><strong>${g.invoice}</strong></td>
           <td>${g.receipt}</td>
           <td>${g.order_type}</td>
+          <td>${g.courier}</td>
           <td class="num">${fmtRp(g.sales)}</td>
           <td>${g.pic}</td>
           <td>${g.customer}</td>
           <td>${g.phone}</td>
         </tr>
-      `).join("") || `<tr><td colspan="7" class="center">Tidak ada data transaksi pada filter ini.</td></tr>`;
+      `).join("") || `<tr><td colspan="8" class="center">Tidak ada data transaksi pada filter ini.</td></tr>`;
 
       document.getElementById("orderBody").innerHTML = DATA.orders.map(o => `
         <tr>
