@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Rekap Sales Online — SIAKAD Layout (v13)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --sidebar-w: 260px;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --orange: #ea580c;
+      --orange-light: #fff7ed;
+      --orange-border: #fed7aa;
+      --navy: #1e3a8a;
+      --navy-dark: #172554;
+      --navy-light: #eff6ff;
+      --teal: #0d9488;
+      --green: #16a34a;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* SIDEBAR KIRI (Gaya SIAKAD) + FITUR MINIMIZE */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: linear-gradient(180deg, #172554 0%, #1e3a8a 65%, #1e293b 100%);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 30;
+      box-shadow: 4px 0 20px rgba(15, 23, 42, 0.12);
+      transition: transform 0.25s ease;
+    }
+
+    .app.sidebar-collapsed .sidebar {
+      transform: translateX(-100%);
+    }
+
+    .brand {
+      padding: 18px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(234, 88, 12, 0.35);
+    }
+
+    .brand-text h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .collapse-btn {
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .collapse-btn:hover { background: rgba(255,255,255,0.2); }
+
+    .menu-label {
+      padding: 16px 18px 8px;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0 10px 14px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .nav-item { margin-bottom: 4px; }
+
+    .nav-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      padding: 11px 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.10);
+      color: #ffffff;
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(90deg, #ea580c, #f97316);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.30);
+    }
+
+    .nav-icon {
+      width: 22px;
+      text-align: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer {
+      padding: 14px 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.10);
+      font-size: 11.5px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+    .sidebar-footer strong { color: #fdba74; }
+
+    /* KONTEN UTAMA KANAN */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      transition: margin-left 0.25s ease;
+    }
+
+    .app.sidebar-collapsed .main {
+      margin-left: 0;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sidebar-toggle {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--navy);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sidebar-toggle:hover { background: var(--navy-light); }
+
+    .page-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .page-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f0fdf4;
+      color: #166534;
+      border: 1px solid #86efac;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .sync-badge.loading {
+      background: #eff6ff;
+      color: #1e3a8a;
+      border-color: #93c5fd;
+    }
+    .sync-badge.error {
+      background: #fef2f2;
+      color: #991b1b;
+      border-color: #fca5a5;
+    }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .btn-input-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--green);
+      color: #ffffff;
+      text-decoration: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
+    .btn-input-top:hover { background: #15803d; }
+
+    .period-badge {
+      background: var(--orange-light);
+      color: #9a3412;
+      border: 1px solid var(--orange-border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .content {
+      padding: 20px 24px 40px;
+      width: 100%;
+    }
+
+    /* Filter Bar Minimalis */
+    .filter-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .filter-bar input,
+    .filter-bar select {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .filter-bar .search-box {
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .date-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--orange);
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover { background: #c2410c; }
+    .btn.navy { background: var(--navy); }
+    .btn.navy:hover { background: #1d4ed8; }
+    .btn.ghost {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+    .btn.ghost:hover { background: #e2e8f0; }
+
+    /* PANEL SECTION */
+    .view-panel { display: none; }
+    .view-panel.active { display: block; animation: fadeIn 0.18s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* KPI Minimalis */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--orange);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-card.navy { border-top-color: var(--navy); }
+    .kpi-card.teal { border-top-color: var(--teal); }
+
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .kpi-value {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 6px;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .chart-box {
+      position: relative;
+      height: 260px;
+      width: 100%;
+    }
+    .rr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .rr-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--navy);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .rr-card.orange { border-left-color: var(--orange); }
+    .rr-card.teal { border-left-color: var(--teal); }
+    .rr-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .rr-value {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 4px;
+    }
+    .rr-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--orange);
+      display: inline-block;
+    }
+    .dot.navy { background: var(--navy); }
+
+    .hint-chip {
+      font-size: 11.5px;
+      color: #9a3412;
+      background: var(--orange-light);
+      border: 1px solid var(--orange-border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    /* Detail Panel Transaksi (Hanya di menu Rincian Transaksi) */
+    .detail-box {
+      border: 2px solid #fdba74;
+      background: #fffaf5;
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .detail-box.active { display: block; }
+
+    .detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 8px 0 12px;
+    }
+    .detail-meta strong { color: var(--text); }
+
+    /* Tabel Bersih */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    thead th {
+      background: var(--navy-light);
+      color: var(--navy);
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 2px solid #bfdbfe;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    tbody tr:hover { background: #fffbf5; }
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr.selected-row { background: #ffedd5 !important; }
+
+    tfoot td {
+      background: var(--orange-light);
+      color: #7c2d12;
+      font-weight: 700;
+      padding: 10px 12px;
+      border-top: 2px solid #fdba74;
+    }
+
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .center { text-align: center; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-top { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+    .badge-high { background: #dbeafe; color: #1e3a8a; border: 1px solid #93c5fd; }
+    .badge-std { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .badge-vip { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .badge-loyal { background: #ccfbf1; color: #115e59; border: 1px solid #5eead4; }
+    .badge-match { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 25;
+    }
+
+
+    .podium-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .podium-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      align-items: end;
+      margin-top: 12px;
+    }
+    .podium-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      background: #f8fafc;
+    }
+    .podium-card.rank-1 {
+      background: linear-gradient(180deg, #fff7ed 0%, #ffffff 100%);
+      border: 2px solid var(--orange);
+      padding: 22px 16px;
+      order: 2;
+    }
+    .podium-card.rank-2 {
+      background: var(--navy-light);
+      border-top: 4px solid var(--navy);
+      order: 1;
+    }
+    .podium-card.rank-3 {
+      background: #f8fafc;
+      border-top: 4px solid var(--teal);
+      order: 3;
+    }
+    .podium-rank {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--orange);
+    }
+    .podium-card.rank-2 .podium-rank { color: var(--navy); }
+    .podium-card.rank-3 .podium-rank { color: var(--teal); }
+    .podium-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 6px;
+    }
+    .podium-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-top: 4px;
+    }
+    .podium-card.rank-1 .podium-val { color: var(--orange); font-size: 20px; }
+    .podium-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 120px 1fr 140px;
+      gap: 12px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .bar-label {
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bar-track {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ea580c, #f97316);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .bar-fill.navy {
+      background: linear-gradient(90deg, #1e3a8a, #2563eb);
+    }
+    .bar-val {
+      text-align: right;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    @media (max-width: 720px) {
+      .podium-grid { grid-template-columns: 1fr; }
+      .podium-card.rank-1, .podium-card.rank-2, .podium-card.rank-3 { order: 0; }
+      .bar-row { grid-template-columns: 90px 1fr 110px; }
+    }
+
+    @media (max-width: 900px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .overlay.open { display: block; }
+      .main { margin-left: 0; }
+      .content { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="overlay" id="overlay"></div>
+
+  <div class="app" id="appShell">
+    <!-- SIDEBAR MENU KIRI (GAYA SIAKAD, BISA DI-MINIMIZE KE KIRI) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-left">
+          <div class="brand-logo">AZ</div>
+          <div class="brand-text">
+            <h2>AZKO Online</h2>
+            <span>Rekap Sales Dashboard</span>
+          </div>
+        </div>
+        <button class="collapse-btn" id="collapseSidebarBtn" type="button" title="Sembunyikan Sidebar">«</button>
+      </div>
+
+      <div class="menu-label">Menu Data &amp; Analisa</div>
+      <ul class="nav-list">
+        <li class="nav-item">
+          <button class="nav-btn active" data-view="overview" type="button">
+            <span class="nav-icon">📊</span> Rekap RR
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-btn" data-view="transactions" type="button">
+            <span class="nav-icon">🧾</span> Rincian Transaksi
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-btn" data-view="orders" type="button">
+            <span class="nav-icon">📦</span> Sales per Jenis Order
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-btn" data-view="couriers" type="button">
+            <span class="nav-icon">🚚</span> Top 10 Jasa Kirim
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-btn" data-view="customers" type="button">
+            <span class="nav-icon">👥</span> Top 50 Repeat Customer
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-btn" data-view="products" type="button">
+            <span class="nav-icon">🏆</span> Top 100 Produk Terlaris
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-btn" data-view="pics" type="button">
+            <span class="nav-icon">🧑‍💼</span> Performa PIC Online
+          </button>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div><strong>Auto-Sync:</strong> Aktif (tiap 8 detik)</div>
+        <div><strong>Format:</strong> Rupiah Penuh</div>
+        <div id="lastSyncText">Memuat sinkronisasi...</div>
+      </div>
+    </aside>
+
+    <!-- KONTEN KANAN -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle" id="sidebarToggleBtn" type="button" title="Tampilkan / Sembunyikan Menu">☰</button>
+          <div>
+            <h1 class="page-title" id="topbarTitle">Ringkasan &amp; Grafik</h1>
+            <div class="page-sub" id="topbarSub">Pantau performa utama penjualan online dalam satu layar</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <a class="btn-input-top" href="https://docs.google.com/spreadsheets/d/1TeaCZtG6oq3ZpkoAMwxU6wo-oUL2f5pyeuvWzrKrAF0/edit?usp=drivesdk" target="_blank" rel="noopener noreferrer">
+            ➕ Input Data
+          </a>
+          <span class="sync-badge loading" id="syncBadge"><span class="sync-dot"></span> Menghubungkan...</span>
+          <button class="btn ghost" id="syncNowBtn" type="button" style="padding:6px 10px;font-size:11.5px;">↻ Sync</button>
+          <div class="period-badge" id="activePeriod">Semua Tanggal</div>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- FILTER BAR GLOBAL (TANGGAL BERLAKU UNTUK SEMUA MENU, PIC HANYA DI 2 MENU) -->
+        <div class="filter-bar">
+          <span class="date-label">Periode:</span>
+          <input type="date" id="startDate" title="Tanggal Mulai" />
+          <span class="date-label">s.d.</span>
+          <input type="date" id="endDate" title="Tanggal Akhir" />
+          <select id="picFilter" title="Filter PIC" style="display:none;">
+            <option value="ALL">Semua PIC Online</option>
+          </select>
+          <input type="text" id="searchInput" class="search-box" placeholder="Cari No Invoice / Receipt / Barang / PIC / Customer..." />
+          <button class="btn" id="applyBtn" type="button">Terapkan</button>
+          <button class="btn ghost" id="resetBtn" type="button">Reset</button>
+        </div>
+
+        <!-- VIEW 1: REKAP RR (LAYOUT PODIUM + SALES HARIAN + SALES PER JENIS ORDER) -->
+        <section class="view-panel active" id="view-overview">
+          <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Sales</div>
+              <div class="kpi-value" id="kpiTotalSales">Rp 0</div>
+              <div class="kpi-sub" id="kpiOrderSub">Jenis Order: -</div>
+            </div>
+            <div class="kpi-card navy">
+              <div class="kpi-label">Qty Terjual</div>
+              <div class="kpi-value" id="kpiTotalQty">0</div>
+              <div class="kpi-sub" id="kpiAvgQty">Rata-rata Rp 0 / Qty</div>
+            </div>
+            <div class="kpi-card teal">
+              <div class="kpi-label">Total Transaksi (Order)</div>
+              <div class="kpi-value" id="kpiTotalOrders">0</div>
+              <div class="kpi-sub" id="rrTopProductMeta">Produk #1: -</div>
+            </div>
+          </div>
+
+          <div class="podium-box">
+            <div class="card-header" style="margin-bottom:4px;">
+              <h2 class="card-title"><span class="dot"></span> Podium PIC Terbaik</h2>
+              <span class="hint-chip">Top 3 berdasarkan total sales</span>
+            </div>
+            <div class="podium-grid" id="podiumPicGrid"></div>
+          </div>
+
+          <div class="charts-grid" style="margin-top:0;margin-bottom:16px;">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-header">
+                <h2 class="card-title"><span class="dot"></span> Sales Harian</h2>
+                <span class="hint-chip">Rupiah penuh</span>
+              </div>
+              <div class="bar-list" id="dailySalesBars"></div>
+            </div>
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-header">
+                <h2 class="card-title"><span class="dot navy"></span> Sales per Jenis Order</h2>
+                <span class="hint-chip">Rupiah penuh</span>
+              </div>
+              <div class="bar-list" id="orderTypeBars"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><span class="dot"></span> Ringkasan Tiap Menu (Rekap RR)</h2>
+              <span class="hint-chip">Otomatis sinkron dengan seluruh menu</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="center">No</th>
+                    <th>Menu Sumber</th>
+                    <th>Sorotan Utama (#1)</th>
+                    <th class="num">Nilai / Qty Acuan</th>
+                    <th>Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody id="rrSummaryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: RINCIAN TRANSAKSI -->
+        <section class="view-panel" id="view-transactions">
+          <section class="detail-box" id="lookupCard">
+            <div class="card-header" style="margin-bottom:4px;">
+              <h2 class="card-title"><span class="dot"></span> Rincian Barang Transaksi (Cocok Receipt)</h2>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span class="badge badge-match" id="lookupStatusBadge">COCOK RECEIPT</span>
+                <button class="btn ghost" id="closeDetailBtn" type="button" style="padding:4px 10px;">Tutup</button>
+              </div>
+            </div>
+            <div class="detail-meta" id="lookupInfo"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="center">No</th>
+                    <th>Article</th>
+                    <th>Nama Barang</th>
+                    <th class="num">Qty</th>
+                    <th class="num">Total Sales (Rp)</th>
+                  </tr>
+                </thead>
+                <tbody id="lookupItemsBody"></tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="3"><strong>TOTAL RINCIAN</strong></td>
+                    <td class="num" id="lookupTotalQty">0</td>
+                    <td class="num" id="lookupTotalSales">Rp 0</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </section>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><span class="dot"></span> Rincian Transaksi &amp; Pencocokan Receipt</h2>
+              <span class="hint-chip">Klik baris untuk lihat Article, Nama Barang, Qty &amp; Total Sales</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No Invoice</th>
+                    <th>Receipt</th>
+                    <th>Jenis Order</th>
+                    <th class="num">Value Sales</th>
+                    <th>Nama PIC</th>
+                    <th>Nama Customer</th>
+                    <th>No HP</th>
+                  </tr>
+                </thead>
+                <tbody id="trxBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: SALES PER JENIS ORDER -->
+        <section class="view-panel" id="view-orders">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><span class="dot"></span> Ringkasan Sales per Jenis Order</h2>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="center">No</th>
+                    <th>Jenis Order</th>
+                    <th class="num">Qty</th>
+                    <th class="num">Total Sales (Rp)</th>
+                    <th class="num">% Kontribusi</th>
+                    <th class="num">Rata-rata / Qty</th>
+                  </tr>
+                </thead>
+                <tbody id="orderBody"></tbody>
+                <tfoot>
+                  <tr>
+                    <td class="center">TOTAL</td>
+                    <td>Semua Jenis</td>
+                    <td class="num" id="orderTotalQty">0</td>
+                    <td class="num" id="orderTotalSales">Rp 0</td>
+                    <td class="num">100,0%</td>
+                    <td class="num" id="orderTotalAvg">Rp 0</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+          <div class="charts-grid">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-header">
+                <h2 class="card-title"><span class="dot"></span> Proporsi Sales per Jenis Order (Donat)</h2>
+              </div>
+              <div class="chart-box"><canvas id="orderDonutChart"></canvas></div>
+            </div>
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-header">
+                <h2 class="card-title"><span class="dot navy"></span> Distribusi Qty per Jenis Order (Batang)</h2>
+              </div>
+              <div class="chart-box"><canvas id="orderPieChart"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: TOP 10 JASA KIRIM -->
+        <section class="view-panel" id="view-couriers">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><span class="dot navy"></span> Top 10 Jasa Kirim Berdasarkan Jumlah Order</h2>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="center">No</th>
+                    <th>Jasa Kirim</th>
+                    <th class="num">Order</th>
+                    <th class="num">Total Value (Rp)</th>
+                    <th class="num">% Order</th>
+                    <th class="num">Rata-rata / Order</th>
+                  </tr>
+                </thead>
+                <tbody id="courierBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="charts-grid">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-header">
+                <h2 class="card-title"><span class="dot"></span> Pangsa Order Jasa Kirim (Donat)</h2>
+              </div>
+              <div class="chart-box"><canvas id="courierDonutChart"></canvas></div>
+            </div>
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-header">
+                <h2 class="card-title"><span class="dot navy"></span> Total Value Kurir (Batang)</h2>
+              </div>
+              <div class="chart-box"><canvas id="courierPolarChart"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: TOP 50 REPEAT CUSTOMER -->
+        <section class="view-panel" id="view-customers">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><span class="dot"></span> Top 50 Repeat Customer</h2>
+              <span class="hint-chip" id="customerCountBadge">Maks. 50 customer</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="center">No</th>
+                    <th>Nama Customer</th>
+                    <th>No. HP</th>
+                    <th class="num">Order</th>
+                    <th class="num">% Order</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="customerBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: TOP 100 PRODUK TERLARIS (ACUAN REFILL STOK) -->
+        <section class="view-panel" id="view-products">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><span class="dot"></span> Top 100 Produk Terlaris (Acuan Refill Stok)</h2>
+              <span class="hint-chip" id="productCountBadge">Maks. 100 produk</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="center">No</th>
+                    <th>Article</th>
+                    <th>Nama Produk</th>
+                    <th class="num">Frekuensi</th>
+                    <th class="num">Total Qty</th>
+                    <th class="num">Total Value (Rp)</th>
+                    <th class="num">% Value</th>
+                  </tr>
+                </thead>
+                <tbody id="productBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 7: PERFORMA PIC ONLINE -->
+        <section class="view-panel" id="view-pics">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><span class="dot navy"></span> Rekap Performa PIC Online</h2>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="center">No</th>
+                    <th>PIC Online</th>
+                    <th class="num">Total Qty</th>
+                    <th class="num">Total Value (Rp)</th>
+                    <th class="num">% Kontribusi</th>
+                    <th class="num">Rata-rata / Qty</th>
+                    <th>Kategori Performa</th>
+                  </tr>
+                </thead>
+                <tbody id="picBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="charts-grid">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-header">
+                <h2 class="card-title"><span class="dot"></span> Kontribusi Sales PIC Online (Donat)</h2>
+              </div>
+              <div class="chart-box"><canvas id="picPieChart"></canvas></div>
+            </div>
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-header">
+                <h2 class="card-title"><span class="dot navy"></span> Total Qty per PIC Online (Batang)</h2>
+              </div>
+              <div class="chart-box"><canvas id="picBarChart"></canvas></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SHEET_ID = "1TeaCZtG6oq3ZpkoAMwxU6wo-oUL2f5pyeuvWzrKrAF0";
+    const AUTO_SYNC_MS = 8000;
+
+    const VIEW_META = {
+      overview: { title: "Rekap RR", sub: "Ringkasan utama diambil dari tiap menu & sinkronisasi real-time" },
+      transactions: { title: "Rincian Transaksi & Receipt", sub: "Klik baris untuk melihat Article, Nama Barang, Qty & Total Sales" },
+      orders: { title: "Sales per Jenis Order", sub: "Kontribusi penjualan berdasarkan kategori order" },
+      couriers: { title: "Top 10 Jasa Kirim", sub: "Distribusi jumlah order dan nilai transaksi per kurir" },
+      customers: { title: "Top 50 Repeat Customer", sub: "50 pelanggan dengan frekuensi order tertinggi" },
+      products: { title: "Top 100 Produk Terlaris", sub: "Acuan produk paling laris untuk refill stok barang" },
+      pics: { title: "Performa PIC Online", sub: "Peringkat kontribusi Qty dan nilai sales per PIC" }
+    };
+
+    const DATA = {
+      rawTransactions: [],
+      transactions: [],
+      orders: [],
+      couriers: [],
+      products: [],
+      customers: [],
+      pics: []
+    };
+
+    const fmtRp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+    const fmtPct = (n) => Number(n || 0).toFixed(1).replace(".", ",") + "%";
+    const parseNum = (val) => {
+      if (typeof val === "number") return val;
+      const cleaned = String(val || "").replace(/[^0-9.-]/g, "");
+      return Number(cleaned) || 0;
+    };
+
+    // Normalisasi tanggal DD/MM/YYYY atau YYYY-MM-DD ke YYYY-MM-DD agar filter global akurat
+    function toIsoDate(str) {
+      const s = String(str || "").trim();
+      if (!s) return "";
+      const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
+      }
+      const idMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (idMatch) {
+        return `${idMatch[3]}-${idMatch[2].padStart(2, "0")}-${idMatch[1].padStart(2, "0")}`;
+      }
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+      return "";
+    }
+
+    function fmtIdDate(iso) {
+      if (!iso) return "-";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    let currentView = "overview";
+    let selectedKey = "";
+    let orderDonutChart, orderPieChart, courierDonutChart, courierPolarChart, picPieChart, picBarChart;
+    let GROUPED_TRX = [];
+
+    // Toggle Sidebar Minimize (geser ke kiri di desktop, drawer di mobile)
+    const appShell = document.getElementById("appShell");
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("overlay");
+
+    function toggleSidebar() {
+      if (window.innerWidth <= 900) {
+        sidebar.classList.toggle("open");
+        overlay.classList.toggle("open");
+      } else {
+        appShell.classList.toggle("sidebar-collapsed");
+      }
+      setTimeout(() => {
+        
+        
+      }, 260);
+    }
+
+    document.getElementById("sidebarToggleBtn").addEventListener("click", toggleSidebar);
+    document.getElementById("collapseSidebarBtn").addEventListener("click", toggleSidebar);
+    overlay.addEventListener("click", () => {
+      sidebar.classList.remove("open");
+      overlay.classList.remove("open");
+    });
+
+    function refreshPicDropdown() {
+      const picSelect = document.getElementById("picFilter");
+      const current = picSelect.value;
+      picSelect.innerHTML = `<option value="ALL">Semua PIC Online</option>`;
+      const uniquePics = Array.from(new Set(DATA.rawTransactions.map(r => r.pic).filter(p => p && p !== "-"))).sort();
+      uniquePics.forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        picSelect.appendChild(opt);
+      });
+      if (Array.from(picSelect.options).some(o => o.value === current)) picSelect.value = current;
+    }
+
+    function getFilteredByDate(rows) {
+      const start = document.getElementById("startDate").value;
+      const end = document.getElementById("endDate").value;
+      if (!start && !end) return rows;
+      return rows.filter(r => {
+        const iso = r.isoDate || toIsoDate(r.date);
+        if (!iso) return false;
+        if (start && iso < start) return false;
+        if (end && iso > end) return false;
+        return true;
+      });
+    }
+
+    function getGroupedTransactions(rows) {
+      const map = new Map();
+      rows.forEach(t => {
+        const inv = String(t.invoice || "-").trim();
+        const rcp = String(t.receipt || "-").trim();
+        const key = `${inv}||${rcp}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            invoice: inv,
+            receipt: rcp,
+            order_type: t.order_type || "-",
+            pic: t.pic || "-",
+            customer: t.customer || "Customer Online",
+            phone: t.phone || "-",
+            member: t.member || "-",
+            courier: t.courier || "Lainnya",
+            sales: 0,
+            qty: 0,
+            items: []
+          });
+        }
+        const g = map.get(key);
+        const sVal = parseNum(t.sales);
+        const qVal = parseNum(t.qty) || 1;
+        g.sales += sVal;
+        g.qty += qVal;
+        g.items.push({ article: t.article || "-", product: t.product || "-", qty: qVal, sales: sVal });
+      });
+      return Array.from(map.values());
+    }
+
+    function rebuildAllMetrics() {
+      const filteredRows = getFilteredByDate(DATA.rawTransactions);
+      DATA.transactions = filteredRows;
+      GROUPED_TRX = getGroupedTransactions(filteredRows);
+
+      const totalSalesAll = filteredRows.reduce((s, r) => s + parseNum(r.sales), 0);
+      const totalOrdCount = GROUPED_TRX.length || 1;
+
+      // Orders
+      const ordMap = new Map();
+      filteredRows.forEach(r => {
+        const k = (r.order_type || "LAINNYA").toUpperCase();
+        if (!ordMap.has(k)) ordMap.set(k, { type: k, qty: 0, total: 0 });
+        const o = ordMap.get(k);
+        o.qty += parseNum(r.qty) || 1;
+        o.total += parseNum(r.sales);
+      });
+      DATA.orders = Array.from(ordMap.values()).sort((a, b) => b.total - a.total).map((o, i) => ({
+        no: i + 1, type: o.type, qty: o.qty, total: o.total,
+        pct: totalSalesAll ? (o.total / totalSalesAll) * 100 : 0,
+        avg: o.qty ? Math.round(o.total / o.qty) : 0
+      }));
+
+      // Couriers (Top 10)
+      const courMap = new Map();
+      GROUPED_TRX.forEach(g => {
+        const name = g.courier || "Lainnya";
+        if (!courMap.has(name)) courMap.set(name, { name, orders: 0, total: 0 });
+        const c = courMap.get(name);
+        c.orders += 1;
+        c.total += g.sales;
+      });
+      DATA.couriers = Array.from(courMap.values()).sort((a, b) => b.orders - a.orders).slice(0, 10).map((c, i) => ({
+        no: i + 1, name: c.name, orders: c.orders, total: c.total,
+        pct: (c.orders / totalOrdCount) * 100,
+        avg: c.orders ? Math.round(c.total / c.orders) : 0
+      }));
+
+      // Customers (Top 50 Repeat Customer)
+      const custMap = new Map();
+      GROUPED_TRX.forEach(g => {
+        const k = `${g.customer}||${g.phone}`;
+        if (!custMap.has(k)) custMap.set(k, { name: g.customer, phone: g.phone, orders: 0 });
+        custMap.get(k).orders += 1;
+      });
+      DATA.customers = Array.from(custMap.values()).sort((a, b) => b.orders - a.orders).slice(0, 50).map((c, i) => ({
+        no: i + 1, name: c.name, phone: c.phone, orders: c.orders,
+        pct: (c.orders / totalOrdCount) * 100,
+        status: c.orders >= 5 ? "VIP Repeat" : (c.orders >= 3 ? "Loyal" : "Repeat")
+      }));
+
+      // Products (Top 100 Produk Terlaris)
+      const prodMap = new Map();
+      filteredRows.forEach(r => {
+        const name = r.product || "Produk";
+        const art = r.article || "-";
+        const k = `${art}||${name}`;
+        if (!prodMap.has(k)) prodMap.set(k, { article: art, name, freq: 0, qty: 0, total: 0 });
+        const p = prodMap.get(k);
+        p.freq += 1;
+        p.qty += parseNum(r.qty) || 1;
+        p.total += parseNum(r.sales);
+      });
+      DATA.products = Array.from(prodMap.values())
+        .sort((a, b) => b.qty - a.qty || b.total - a.total)
+        .slice(0, 100)
+        .map((p, i) => ({
+          no: i + 1, article: p.article, name: p.name, freq: p.freq, qty: p.qty, total: p.total,
+          pct: totalSalesAll ? (p.total / totalSalesAll) * 100 : 0
+        }));
+
+      // PICs (semua PIC pada periode tersebut)
+      const picMap = new Map();
+      filteredRows.forEach(r => {
+        const name = r.pic || "(Kosong di sheet)";
+        if (!picMap.has(name)) picMap.set(name, { name, qty: 0, total: 0 });
+        const p = picMap.get(name);
+        p.qty += parseNum(r.qty) || 1;
+        p.total += parseNum(r.sales);
+      });
+      DATA.pics = Array.from(picMap.values()).sort((a, b) => b.total - a.total).map((p, i) => ({
+        no: i + 1, name: p.name, qty: p.qty, total: p.total,
+        pct: totalSalesAll ? (p.total / totalSalesAll) * 100 : 0,
+        avg: p.qty ? Math.round(p.total / p.qty) : 0,
+        tier: i < 4 ? "Top Performer" : (i < 7 ? "High" : "Standard")
+      }));
+
+      // Update badges & KPIs
+      const totalQty = DATA.orders.reduce((sum, o) => sum + parseNum(o.qty), 0);
+      const activeOrderTypes = DATA.orders.filter(o => o.qty > 0 || o.total > 0);
+      const avgQty = totalQty > 0 ? Math.round(totalSalesAll / totalQty) : 0;
+
+      document.getElementById("kpiTotalSales").textContent = fmtRp(totalSalesAll);
+      document.getElementById("kpiTotalQty").textContent = totalQty.toLocaleString("id-ID");
+      document.getElementById("kpiAvgQty").textContent = `Rata-rata ${fmtRp(avgQty)} / Qty`;
+      document.getElementById("kpiTotalOrders").textContent = GROUPED_TRX.length.toLocaleString("id-ID");
+      document.getElementById("kpiOrderSub").textContent = `Jenis Order: ${activeOrderTypes.map(o => o.type).join(", ") || "-"}`;
+
+      // Populate Rekap RR from each menu
+      const topProd = DATA.products[0];
+      const topOrd = DATA.orders[0];
+      const topCour = DATA.couriers[0];
+      const topCust = DATA.customers[0];
+      const topPic = DATA.pics[0];
+
+      document.getElementById("rrTopProductMeta").textContent = topProd ? `Produk #1: ${topProd.name} (${topProd.qty} Qty)` : "Produk #1: -";
+
+      // Podium PIC Terbaik (Top 3)
+      const p1 = DATA.pics[0] || { name: "-", total: 0, qty: 0 };
+      const p2 = DATA.pics[1] || { name: "-", total: 0, qty: 0 };
+      const p3 = DATA.pics[2] || { name: "-", total: 0, qty: 0 };
+      document.getElementById("podiumPicGrid").innerHTML = `
+        <div class="podium-card rank-2">
+          <div class="podium-rank">#2</div>
+          <div class="podium-name">${p2.name}</div>
+          <div class="podium-val">${fmtRp(p2.total)}</div>
+          <div class="podium-meta">${p2.qty} Qty</div>
+        </div>
+        <div class="podium-card rank-1">
+          <div class="podium-rank">#1 Juara</div>
+          <div class="podium-name">${p1.name}</div>
+          <div class="podium-val">${fmtRp(p1.total)}</div>
+          <div class="podium-meta">${p1.qty} Qty</div>
+        </div>
+        <div class="podium-card rank-3">
+          <div class="podium-rank">#3</div>
+          <div class="podium-name">${p3.name}</div>
+          <div class="podium-val">${fmtRp(p3.total)}</div>
+          <div class="podium-meta">${p3.qty} Qty</div>
+        </div>
+      `;
+
+      // Sales Harian (Bar)
+      const dayMap = new Map();
+      filteredRows.forEach(r => {
+        const iso = r.isoDate || toIsoDate(r.date) || "tanpa-tanggal";
+        const label = iso !== "tanpa-tanggal" ? fmtIdDate(iso) : (r.date || "-");
+        if (!dayMap.has(iso)) dayMap.set(iso, { iso, label, total: 0 });
+        dayMap.get(iso).total += parseNum(r.sales);
+      });
+      const dailyList = Array.from(dayMap.values()).sort((a, b) => a.iso.localeCompare(b.iso));
+      const maxDay = Math.max(...dailyList.map(d => d.total), 1);
+      document.getElementById("dailySalesBars").innerHTML = dailyList.length ? dailyList.map(d => {
+        const pct = Math.max(4, Math.round((d.total / maxDay) * 100));
+        return `
+          <div class="bar-row">
+            <div class="bar-label">${d.label}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            <div class="bar-val">${fmtRp(d.total)}</div>
+          </div>
+        `;
+      }).join("") : `<div class="kpi-sub">Belum ada data sales harian.</div>`;
+
+      // Sales per Jenis Order (Bar)
+      const maxOrd = Math.max(...DATA.orders.map(o => o.total), 1);
+      document.getElementById("orderTypeBars").innerHTML = DATA.orders.length ? DATA.orders.map(o => {
+        const pct = Math.max(4, Math.round((o.total / maxOrd) * 100));
+        return `
+          <div class="bar-row">
+            <div class="bar-label">${o.type}</div>
+            <div class="bar-track"><div class="bar-fill navy" style="width:${pct}%"></div></div>
+            <div class="bar-val">${fmtRp(o.total)}</div>
+          </div>
+        `;
+      }).join("") : `<div class="kpi-sub">Belum ada data jenis order.</div>`;
+
+      const rrRows = [
+        { no: 1, menu: "Rincian Transaksi", top: `${GROUPED_TRX.length} Transaksi`, val: fmtRp(totalSalesAll), note: "Akumulasi invoice/receipt aktif" },
+        { no: 2, menu: "Sales per Jenis Order", top: topOrd ? topOrd.type : "-", val: topOrd ? fmtRp(topOrd.total) : "Rp 0", note: topOrd ? `${fmtPct(topOrd.pct)} kontribusi` : "-" },
+        { no: 3, menu: "Top 10 Jasa Kirim", top: topCour ? topCour.name : "-", val: topCour ? `${topCour.orders} Order` : "0", note: topCour ? fmtRp(topCour.total) : "-" },
+        { no: 4, menu: "Top 50 Repeat Customer", top: topCust ? topCust.name : "-", val: topCust ? `${topCust.orders} Order` : "0", note: topCust ? topCust.status : "-" },
+        { no: 5, menu: "Top 100 Produk Terlaris", top: topProd ? topProd.name : "-", val: topProd ? `${topProd.qty} Qty` : "0", note: topProd ? fmtRp(topProd.total) : "-" },
+        { no: 6, menu: "Performa PIC Online", top: topPic ? topPic.name : "-", val: topPic ? fmtRp(topPic.total) : "Rp 0", note: topPic ? `${topPic.qty} Qty` : "-" }
+      ];
+      document.getElementById("rrSummaryBody").innerHTML = rrRows.map(r => `
+        <tr>
+          <td class="center">${r.no}</td>
+          <td><strong>${r.menu}</strong></td>
+          <td>${r.top}</td>
+          <td class="num">${r.val}</td>
+          <td>${r.note}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("orderTotalQty").textContent = totalQty.toLocaleString("id-ID");
+      document.getElementById("orderTotalSales").textContent = fmtRp(totalSalesAll);
+      document.getElementById("orderTotalAvg").textContent = fmtRp(avgQty);
+
+      document.getElementById("customerCountBadge").textContent = `Menampilkan ${DATA.customers.length} dari maks. 50 customer`;
+      document.getElementById("productCountBadge").textContent = `Menampilkan ${DATA.products.length} dari maks. 100 produk`;
+    }
+
+    function setSyncStatus(state, text) {
+      const badge = document.getElementById("syncBadge");
+      badge.className = "sync-badge" + (state === "ok" ? "" : ` ${state}`);
+      badge.innerHTML = `<span class="sync-dot"></span> ${text}`;
+    }
+
+    const GVIZ_BASE = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?`;
+    // Sumber data: transaksi dari tab "Data RR", nama PIC dari tab "Rekap Sales RR" (kolom B:G)
+    const SRC_DATA = "sheet=" + encodeURIComponent("Data RR") + "&range=A2:T&headers=1";
+    const SRC_PIC = "sheet=" + encodeURIComponent("Rekap Sales RR") + "&range=B11:G&headers=0";
+
+    function parseGvizTable(text) {
+      const match = String(text || "").match(/google\.visualization\.Query\.setResponse\(([\s\S]*?)\);?\s*$/);
+      if (!match) throw new Error("Format respon spreadsheet tidak valid.");
+      const json = JSON.parse(match[1]);
+      if (json.status === "error") throw new Error("Spreadsheet menolak permintaan.");
+      return json.table;
+    }
+
+    function cellText(cell) {
+      if (!cell || cell.v === null || cell.v === undefined) return "";
+      return String(typeof cell.v === "number" ? cell.v : (cell.f ?? cell.v)).trim();
+    }
+
+    function sheetDate(str) {
+      let m = str.match(/^Date\((\d+),(\d+),(\d+)/);
+      if (m) return fmtIdDate(`${m[1]}-${String(+m[2] + 1).padStart(2, "0")}-${m[3].padStart(2, "0")}`);
+      if (/^\d{5}([.,]\d+)?$/.test(str)) {
+        return fmtIdDate(new Date((parseInt(str, 10) - 25569) * 86400000).toISOString().slice(0, 10));
+      }
+      return str;
+    }
+
+    function parseSheetRows(dataTable, picTable) {
+      const picMap = {};
+      (picTable.rows || []).forEach(r => {
+        const c = r.c || [];
+        const inv = cellText(c[1]), art = cellText(c[2]), pic = cellText(c[5]);
+        if (inv && pic) { picMap[inv + "|" + art] = pic; picMap[inv] = pic; }
+      });
+
+      const cols = dataTable.cols.map(c => String(c.label || "").trim().toUpperCase());
+      if (!cols.includes("INVOICE_NO")) throw new Error("Judul kolom Data RR tidak ditemukan.");
+
+      return (dataTable.rows || []).map(r => {
+        const get = (name) => cellText((r.c || [])[cols.indexOf(name)]);
+        const invoice = get("INVOICE_NO");
+        const article = get("ARTICLE");
+        const date = sheetDate(get("INVOICE_DATE"));
+        return {
+          invoice: invoice || "-",
+          receipt: get("RECEIPT_ID") || "-",
+          date,
+          isoDate: toIsoDate(date),
+          order_type: (get("ORDER_NO").match(/^[A-Za-z]+/) || ["-"])[0],
+          courier: get("DELIVERY_TYPE") || "Lainnya",
+          member: get("NEW_RETAIL_MEMBER_VOUCHER") || "-",
+          nik: get("NIK KARYAWAN") || "-",
+          pic: picMap[invoice + "|" + article] || picMap[invoice] || "-",
+          customer: get("NAME") || "Customer Online",
+          phone: get("PHONE") || "-",
+          article: article || "-",
+          product: get("NAMA PRODUK") || "-",
+          qty: parseNum(get("QTY")) || 1,
+          sales: parseNum(get("SALES VALUE"))
+        };
+      }).filter(r => r.invoice !== "-" || r.receipt !== "-");
+    }
+
+    async function loadSheet(query) {
+      try {
+        const res = await fetch(`${GVIZ_BASE}tqx=out:json&${query}&_ts=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return parseGvizTable(await res.text());
+      } catch (_) {
+        return parseGvizTable(await fetchGvizJsonp(GVIZ_BASE + query));
+      }
+    }
+
+    function fetchGvizJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const cbName = "__gvizCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("Timeout JSONP"));
+        }, 7000);
+        function cleanup() {
+          clearTimeout(timer);
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[cbName]; } catch (_) {}
+        }
+        window[cbName] = (payload) => {
+          cleanup();
+          resolve("google.visualization.Query.setResponse(" + JSON.stringify(payload) + ");");
+        };
+        const sep = url.includes("?") ? "&" : "?";
+        script.src = `${url}${sep}tqx=out:json;responseHandler:${cbName}&_ts=${Date.now()}`;
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("Gagal memuat JSONP"));
+        };
+        document.body.appendChild(script);
+      });
+    }
+
+    let isSyncing = false;
+    async function syncFromGoogleSheets() {
+      if (isSyncing) return;
+      isSyncing = true;
+      setSyncStatus("loading", "Sinkronisasi...");
+      try {
+        const [dataTable, picTable] = await Promise.all([loadSheet(SRC_DATA), loadSheet(SRC_PIC)]);
+        const parsedRows = parseSheetRows(dataTable, picTable);
+        if (parsedRows) {
+          DATA.rawTransactions = parsedRows;
+          refreshPicDropdown();
+          applyFilters();
+          const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          setSyncStatus("ok", "Online");
+          document.getElementById("lastSyncText").textContent = `Update terakhir: ${now} WIB`;
+        } else {
+          setSyncStatus("ok", "Online");
+        }
+      } catch (err) {
+        setSyncStatus("error", "Offline");
+        document.getElementById("lastSyncText").textContent = "";
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    // Navigasi Sidebar + Kontrol Visibilitas Filter PIC (Hanya di Rincian Transaksi & Performa PIC Online)
+    function updatePicFilterVisibility() {
+      const picFilter = document.getElementById("picFilter");
+      const showPic = currentView === "transactions" || currentView === "pics";
+      picFilter.style.display = showPic ? "inline-block" : "none";
+    }
+
+    function switchView(viewId) {
+      currentView = viewId;
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.view === viewId);
+      });
+      document.querySelectorAll(".view-panel").forEach(panel => {
+        panel.classList.toggle("active", panel.id === `view-${viewId}`);
+      });
+      const meta = VIEW_META[viewId] || VIEW_META.overview;
+      document.getElementById("topbarTitle").textContent = meta.title;
+      document.getElementById("topbarSub").textContent = meta.sub;
+      updatePicFilterVisibility();
+      if (window.innerWidth <= 900) {
+        sidebar.classList.remove("open");
+        overlay.classList.remove("open");
+      }
+      renderTables(document.getElementById("searchInput").value, document.getElementById("picFilter").value);
+    }
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+
+    function matchGroups(query) {
+      const q = (query || "").trim().toLowerCase();
+      if (!q) return [];
+      return GROUPED_TRX.filter(g =>
+        g.invoice.toLowerCase().includes(q) ||
+        g.receipt.toLowerCase().includes(q) ||
+        g.pic.toLowerCase().includes(q) ||
+        g.customer.toLowerCase().includes(q) ||
+        g.phone.toLowerCase().includes(q) ||
+        g.items.some(it => it.article.toLowerCase().includes(q) || it.product.toLowerCase().includes(q))
+      );
+    }
+
+    function renderLookupByKey(key, query = "") {
+      const card = document.getElementById("lookupCard");
+      let group = GROUPED_TRX.find(g => g.key === key);
+      if (!group && query.trim()) {
+        const matches = matchGroups(query);
+        group = matches[0] || null;
+      }
+
+      if (!group) {
+        if (query.trim() && currentView === "transactions") {
+          card.classList.add("active");
+          document.getElementById("lookupInfo").innerHTML = `<span>Tidak ditemukan transaksi untuk <strong>${query}</strong>.</span>`;
+          document.getElementById("lookupStatusBadge").textContent = "TIDAK DITEMUKAN";
+          document.getElementById("lookupItemsBody").innerHTML = `<tr><td colspan="5" class="center">Coba No Invoice atau Receipt lain.</td></tr>`;
+          document.getElementById("lookupTotalQty").textContent = "0";
+          document.getElementById("lookupTotalSales").textContent = "Rp 0";
+        } else {
+          card.classList.remove("active");
+        }
+        return;
+      }
+
+      selectedKey = group.key;
+      card.classList.add("active");
+      document.getElementById("lookupStatusBadge").textContent = "COCOK RECEIPT";
+      document.getElementById("lookupInfo").innerHTML = `
+        <span>Invoice: <strong>${group.invoice}</strong></span>
+        <span>Receipt: <strong>${group.receipt}</strong></span>
+        <span>PIC: <strong>${group.pic}</strong></span>
+        <span>Member: <strong>${group.member}</strong></span>
+        <span>Customer: <strong>${group.customer}</strong></span>
+      `;
+      document.getElementById("lookupItemsBody").innerHTML = group.items.map((it, idx) => `
+        <tr>
+          <td class="center">${idx + 1}</td>
+          <td><strong>${it.article}</strong></td>
+          <td>${it.product}</td>
+          <td class="num">${it.qty}</td>
+          <td class="num">${fmtRp(it.sales)}</td>
+        </tr>
+      `).join("");
+      document.getElementById("lookupTotalQty").textContent = group.qty;
+      document.getElementById("lookupTotalSales").textContent = fmtRp(group.sales);
+    }
+
+    function openGroupDetail(key) {
+      selectedKey = key;
+      renderLookupByKey(key);
+      renderTables(document.getElementById("searchInput").value, document.getElementById("picFilter").value);
+    }
+
+    document.getElementById("closeDetailBtn").addEventListener("click", () => {
+      selectedKey = "";
+      document.getElementById("lookupCard").classList.remove("active");
+      renderTables(document.getElementById("searchInput").value, document.getElementById("picFilter").value);
+    });
+
+    function renderCharts() {
+      const palette = ["#1e3a8a", "#ea580c", "#0d9488", "#f59e0b", "#2563eb", "#16a34a", "#7c3aed", "#db2777", "#0891b2", "#64748b"];
+      const destroyIf = (ch) => { if (ch) ch.destroy(); };
+
+      // Orders: Doughnut + Pie
+      destroyIf(orderDonutChart);
+      destroyIf(orderPieChart);
+      const odEl = document.getElementById("orderDonutChart");
+      const opEl = document.getElementById("orderPieChart");
+      if (odEl && opEl) {
+        orderDonutChart = new Chart(odEl.getContext("2d"), {
+          type: "doughnut",
+          data: {
+            labels: DATA.orders.map(o => o.type),
+            datasets: [{ data: DATA.orders.map(o => o.total), backgroundColor: palette, borderWidth: 2 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+        });
+        orderPieChart = new Chart(opEl.getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: DATA.orders.map(o => o.type),
+            datasets: [{ label: "Qty", data: DATA.orders.map(o => o.qty), backgroundColor: "#ea580c", borderRadius: 6 }]
+          },
+          options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+        });
+      }
+
+      // Couriers: Doughnut + PolarArea
+      destroyIf(courierDonutChart);
+      destroyIf(courierPolarChart);
+      const cdEl = document.getElementById("courierDonutChart");
+      const cpEl = document.getElementById("courierPolarChart");
+      if (cdEl && cpEl) {
+        const cLabels = DATA.couriers.map(c => c.name.length > 18 ? c.name.slice(0, 18) + "…" : c.name);
+        courierDonutChart = new Chart(cdEl.getContext("2d"), {
+          type: "doughnut",
+          data: {
+            labels: cLabels,
+            datasets: [{ data: DATA.couriers.map(c => c.orders), backgroundColor: palette, borderWidth: 2 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+        });
+        courierPolarChart = new Chart(cpEl.getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: cLabels,
+            datasets: [{ label: "Total Value (Rp)", data: DATA.couriers.map(c => c.total), backgroundColor: "#ea580c", borderRadius: 6 }]
+          },
+          options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { callback: v => fmtRp(v) } } } }
+        });
+      }
+
+      // PICs: Pie + Horizontal Bar
+      destroyIf(picPieChart);
+      destroyIf(picBarChart);
+      const ppEl = document.getElementById("picPieChart");
+      const pbEl = document.getElementById("picBarChart");
+      if (ppEl && pbEl) {
+        const pLabels = DATA.pics.slice(0, 8).map(p => p.name);
+        picPieChart = new Chart(ppEl.getContext("2d"), {
+          type: "doughnut",
+          data: {
+            labels: pLabels,
+            datasets: [{ data: DATA.pics.slice(0, 8).map(p => p.total), backgroundColor: palette, borderWidth: 2 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+        });
+        picBarChart = new Chart(pbEl.getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: pLabels,
+            datasets: [{ label: "Total Qty", data: DATA.pics.slice(0, 8).map(p => p.qty), backgroundColor: "#ea580c", borderRadius: 6 }]
+          },
+          options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+        });
+      }
+    }
+
+    function renderTables(query = "", selectedPic = "ALL") {
+      const q = query.trim().toLowerCase();
+
+      const filteredGroups = GROUPED_TRX.filter(g => {
+        const matchPic = selectedPic === "ALL" || g.pic === selectedPic;
+        const matchQ = !q ||
+          g.invoice.toLowerCase().includes(q) ||
+          g.receipt.toLowerCase().includes(q) ||
+          g.order_type.toLowerCase().includes(q) ||
+          g.pic.toLowerCase().includes(q) ||
+          g.customer.toLowerCase().includes(q) ||
+          g.phone.toLowerCase().includes(q) ||
+          g.items.some(it => it.article.toLowerCase().includes(q) || it.product.toLowerCase().includes(q));
+        return matchPic && matchQ;
+      });
+      document.getElementById("trxBody").innerHTML = filteredGroups.map(g => `
+        <tr class="clickable ${g.key === selectedKey ? "selected-row" : ""}" onclick="openGroupDetail('${g.key}')">
+          <td><strong>${g.invoice}</strong></td>
+          <td>${g.receipt}</td>
+          <td>${g.order_type}</td>
+          <td class="num">${fmtRp(g.sales)}</td>
+          <td>${g.pic}</td>
+          <td>${g.customer}</td>
+          <td>${g.phone}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" class="center">Tidak ada data transaksi pada filter ini.</td></tr>`;
+
+      document.getElementById("orderBody").innerHTML = DATA.orders.map(o => `
+        <tr>
+          <td class="center">${o.no}</td>
+          <td><strong>${o.type}</strong></td>
+          <td class="num">${o.qty}</td>
+          <td class="num">${fmtRp(o.total)}</td>
+          <td class="num">${fmtPct(o.pct)}</td>
+          <td class="num">${fmtRp(o.avg)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" class="center">Tidak ada data jenis order pada filter ini.</td></tr>`;
+
+      const filteredCouriers = DATA.couriers.filter(c => !q || c.name.toLowerCase().includes(q));
+      document.getElementById("courierBody").innerHTML = filteredCouriers.map(c => `
+        <tr>
+          <td class="center">${c.no}</td>
+          <td>${c.name}</td>
+          <td class="num">${c.orders}</td>
+          <td class="num">${fmtRp(c.total)}</td>
+          <td class="num">${fmtPct(c.pct)}</td>
+          <td class="num">${fmtRp(c.avg)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" class="center">Tidak ada data jasa kirim pada filter ini.</td></tr>`;
+
+      const filteredProducts = DATA.products.filter(p => !q || p.name.toLowerCase().includes(q) || p.article.toLowerCase().includes(q));
+      document.getElementById("productBody").innerHTML = filteredProducts.map(p => `
+        <tr>
+          <td class="center">${p.no}</td>
+          <td><strong>${p.article}</strong></td>
+          <td>${p.name}</td>
+          <td class="num">${p.freq}</td>
+          <td class="num">${p.qty}</td>
+          <td class="num">${fmtRp(p.total)}</td>
+          <td class="num">${fmtPct(p.pct)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" class="center">Tidak ada data produk pada filter ini.</td></tr>`;
+
+      const filteredCustomers = DATA.customers.filter(c => !q || c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q));
+      document.getElementById("customerBody").innerHTML = filteredCustomers.map(c => {
+        const badgeClass = c.status.includes("VIP") ? "badge-vip" : (c.status === "Loyal" ? "badge-loyal" : "badge-std");
+        return `
+          <tr>
+            <td class="center">${c.no}</td>
+            <td>${c.name}</td>
+            <td>${c.phone}</td>
+            <td class="num">${c.orders}</td>
+            <td class="num">${fmtPct(c.pct)}</td>
+            <td><span class="badge ${badgeClass}">${c.status}</span></td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="6" class="center">Tidak ada data customer pada filter ini.</td></tr>`;
+
+      const filteredPics = DATA.pics.filter(p => {
+        const matchPic = selectedPic === "ALL" || p.name === selectedPic;
+        const matchQ = !q || p.name.toLowerCase().includes(q) || p.tier.toLowerCase().includes(q);
+        return matchPic && matchQ;
+      });
+      document.getElementById("picBody").innerHTML = filteredPics.map(p => {
+        const badgeClass = p.tier === "Top Performer" ? "badge-top" : (p.tier === "High" ? "badge-high" : "badge-std");
+        return `
+          <tr>
+            <td class="center">${p.no}</td>
+            <td>${p.name}</td>
+            <td class="num">${p.qty}</td>
+            <td class="num">${fmtRp(p.total)}</td>
+            <td class="num">${fmtPct(p.pct)}</td>
+            <td class="num">${fmtRp(p.avg)}</td>
+            <td><span class="badge ${badgeClass}">${p.tier}</span></td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="7" class="center">Tidak ada data PIC pada filter ini.</td></tr>`;
+    }
+
+    function applyFilters() {
+      const s = document.getElementById("startDate").value;
+      const e = document.getElementById("endDate").value;
+      if (s && e) {
+        document.getElementById("activePeriod").textContent = `Periode: ${fmtIdDate(s)} s.d. ${fmtIdDate(e)}`;
+      } else if (s) {
+        document.getElementById("activePeriod").textContent = `Mulai: ${fmtIdDate(s)}`;
+      } else if (e) {
+        document.getElementById("activePeriod").textContent = `S.d.: ${fmtIdDate(e)}`;
+      } else {
+        document.getElementById("activePeriod").textContent = "Semua Tanggal";
+      }
+
+      rebuildAllMetrics();
+      renderCharts();
+
+      const q = document.getElementById("searchInput").value;
+      const pic = document.getElementById("picFilter").value;
+
+      if (q.trim() && currentView === "transactions") {
+        const matches = matchGroups(q);
+        selectedKey = matches.length ? matches[0].key : "";
+        renderLookupByKey(selectedKey, q);
+      } else if (!selectedKey) {
+        renderLookupByKey("", "");
+      }
+      renderTables(q, pic);
+    }
+
+    document.getElementById("applyBtn").addEventListener("click", applyFilters);
+    document.getElementById("startDate").addEventListener("change", applyFilters);
+    document.getElementById("endDate").addEventListener("change", applyFilters);
+    document.getElementById("searchInput").addEventListener("input", applyFilters);
+    document.getElementById("picFilter").addEventListener("change", applyFilters);
+    document.getElementById("syncNowBtn").addEventListener("click", syncFromGoogleSheets);
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("startDate").value = "";
+      document.getElementById("endDate").value = "";
+      document.getElementById("picFilter").value = "ALL";
+      document.getElementById("searchInput").value = "";
+      selectedKey = "";
+      document.getElementById("lookupCard").classList.remove("active");
+      applyFilters();
+    });
+
+    // Normalisasi tanggal data awal
+    DATA.rawTransactions.forEach(r => { r.isoDate = toIsoDate(r.date); });
+    refreshPicDropdown();
+    updatePicFilterVisibility();
+    applyFilters();
+
+    // Auto-sync on load & every 8s
+    syncFromGoogleSheets();
+    setInterval(syncFromGoogleSheets, AUTO_SYNC_MS);
+  </script>
+</body>
+</html>
