@@ -2135,14 +2135,19 @@
 <script>
 (() => {
   const esc = v => String(v).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const PESAN = `Halo Kak, terima kasih sudah berbelanja produk AZKO! 😊
+  const pesan = items => `Halo Kak, terima kasih sudah berbelanja produk AZKO! 😊
+
+🛍️ Pembelanjaan Kakak:
+${items.map(it => `• ${it.product} (${it.qty} pcs) - ${fmtRp(it.sales)}`).join("\n")}
+Total: ${fmtRp(items.reduce((n, it) => n + it.sales, 0))}
+
 Semoga barangnya sesuai harapan dan memudahkan aktivitas Kakak sehari-hari.
 Jika ada kendala atau pertanyaan apa pun, Kakak bisa langsung menghubungi kami di:
 📞 Telepon/WA: 0855-1500-582
 Atau kunjungi langsung toko kami:
 📍 AZKO Asia Plaza Tasikmalaya
 Lt. 1 Asia Plaza, Jl. HZ. Mustofa No. 326, Tugujaya, Kec. Cihideung, Kota Tasikmalaya, Jawa Barat 46126
-Ditunggu kunjungan berikutnya ya, Kak! 🙏✨`;
+Silakan mampir kapan saja, tim kami siap bantu pilihkan Inspirasi produk terbaik. 🙏✨`;
   const KURIR = /go\s*-?\s*send|gojek|grab\s*-?\s*express|(spx|shopee\s*express).*(instan|prioritas)/i;
   const title = "Follow Up Customer", sub = "Customer pengiriman instan: SPX Instant/Prioritas, GoSend, Gojek, Grab Express";
   VIEW_META.followup = { title, sub };
@@ -2177,7 +2182,7 @@ Ditunggu kunjungan berikutnya ya, Kak! 🙏✨`;
     document.getElementById("fuCount").textContent = `${list.length} transaksi`;
     document.getElementById("fuBody").innerHTML = list.map((g, i) => {
       const n = waNumber(g.phone);
-      const tombol = n ? `<a class="btn" style="background:#16a34a;color:#fff;text-decoration:none;white-space:nowrap;" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?phone=${n}&text=${encodeURIComponent(PESAN)}">💬 Kirim WA</a>` : '<small>Nomor tidak tersedia</small>';
+      const tombol = n ? `<a class="btn" style="background:#16a34a;color:#fff;text-decoration:none;white-space:nowrap;" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?phone=${n}&text=${encodeURIComponent(pesan(g.items))}">💬 Kirim WA</a>` : '<small>Nomor tidak tersedia</small>';
       return `<tr><td class="center">${i + 1}</td><td>${fmtIdDate(g.iso)}</td><td>${esc(g.invoice)}</td><td>${esc(g.customer)}</td><td>${esc(g.phone)}</td><td>${esc(g.courier)}</td><td>${g.items.map(it => `${esc(it.product)} (${it.qty})`).join("<br>")}</td><td class="num">${fmtRp(g.sales)}</td><td>${tombol}</td></tr>`;
     }).join("") || '<tr><td colspan="9" class="center">Belum ada customer pengiriman instan pada filter ini.</td></tr>';
   }
