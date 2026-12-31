@@ -2026,5 +2026,87 @@
   draw();
 })();
 </script>
+<script>
+(() => {
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const FROM = ["ODIS","ODIT","ODIK"], TO = ["ODI","ODIA","ODIR"];
+  const title = "Customer Migrasi", sub = "Order pertama ODIS/ODIT/ODIK, lalu order berikutnya ODI/ODIA/ODIR (seluruh riwayat Data RR)";
+  VIEW_META.migration = { title, sub };
+
+  const last = document.querySelector('.nav-btn[data-view="customers"]');
+  const nav = last.cloneNode(false);
+  nav.dataset.view = "migration"; nav.classList.remove("active");
+  nav.innerHTML = '<span class="nav-icon">🔄</span> ' + title;
+  last.after(nav);
+  const panel = document.createElement("section");
+  panel.className = "view-panel"; panel.id = "view-migration";
+  panel.innerHTML = `<div class="card"><div class="card-header"><h2 class="card-title"><span class="dot"></span> ${title}</h2><span class="hint-chip" id="migCount"></span></div>
+    <div class="vt"><button type="button" data-m="card" class="on">🃏 Kartu</button><button type="button" data-m="table">📋 Tabel</button></div>
+    <div class="fc-grid" id="migCards"></div>
+    <div class="table-wrap" id="migWrap" style="display:none"><table><thead><tr><th class="center">No</th><th>Nama Customer</th><th>No. HP</th><th>Order Awal</th><th>Beralih Ke</th><th class="num">Order Lanjutan</th><th class="num">Value Lanjutan</th></tr></thead><tbody id="migBody"></tbody></table></div></div>`;
+  document.getElementById("view-customers").after(panel);
+  nav.addEventListener("click", () => switchView("migration"));
+
+  // Customer dikenali dari No. HP; nomor kosong atau disensor tidak bisa dilacak
+  const phoneKey = p => {
+    if (String(p).includes("*")) return "";
+    const d = String(p).replace(/\D/g, "").replace(/^0/, "62");
+    return d.length >= 9 ? d : "";
+  };
+
+  let list = [];
+  function build() {
+    const byPhone = new Map();
+    getGroupedTransactions(DATA.rawTransactions).forEach(g => {
+      const k = phoneKey(g.phone);
+      if (!k) return;
+      const first = DATA.rawTransactions.find(r => r.invoice === g.invoice && r.receipt === g.receipt);
+      const date = first.isoDate || toIsoDate(first.date);
+      if (!byPhone.has(k)) byPhone.set(k, []);
+      byPhone.get(k).push({ ...g, date, type: g.order_type.toUpperCase() });
+    });
+    list = [];
+    byPhone.forEach(orders => {
+      orders.sort((a, b) => a.date.localeCompare(b.date) || a.receipt.localeCompare(b.receipt, "id", { numeric: true }));
+      const a = orders[0];
+      if (!FROM.includes(a.type)) return;
+      const next = orders.slice(1).filter(o => TO.includes(o.type));
+      if (!next.length) return;
+      list.push({ name: next[next.length - 1].customer, phone: a.phone, from: a, to: next[0], count: next.length, value: next.reduce((n, o) => n + o.sales, 0), orders });
+    });
+    list.sort((a, b) => b.value - a.value);
+    list.forEach((x, i) => x.no = i + 1);
+  }
+
+  function draw() {
+    build();
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    const rows = list.filter(x => !q || (x.name + " " + x.phone).toLowerCase().includes(q));
+    document.getElementById("migCount").textContent = `${list.length} customer migrasi`;
+    document.getElementById("migCards").innerHTML = rows.map(x => `<button type="button" class="fc r${x.no}" data-no="${x.no}"><small>#${x.no}</small><b>${esc(x.name)}</b><small>${esc(x.from.type)} ➜ ${esc(x.to.type)}</small><small>📅 ${fmtIdDate(x.from.date)} ➜ ${fmtIdDate(x.to.date)}</small><small>💰 ${fmtRp(x.value)}</small></button>`).join("") || "Belum ada customer migrasi.";
+    document.getElementById("migBody").innerHTML = rows.map(x => `<tr data-no="${x.no}" style="cursor:pointer"><td class="center">${x.no}</td><td>${esc(x.name)}</td><td>${esc(x.phone)}</td><td>${esc(x.from.type)} (${fmtIdDate(x.from.date)})</td><td>${esc(x.to.type)} (${fmtIdDate(x.to.date)})</td><td class="num">${x.count}</td><td class="num">${fmtRp(x.value)}</td></tr>`).join("") || '<tr><td colspan="7" class="center">Belum ada customer migrasi.</td></tr>';
+  }
+
+  panel.addEventListener("click", e => {
+    const m = e.target.dataset.m;
+    if (m) {
+      document.getElementById("migCards").style.display = m === "card" ? "grid" : "none";
+      document.getElementById("migWrap").style.display = m === "table" ? "" : "none";
+      panel.querySelectorAll(".vt button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+      return;
+    }
+    const el = e.target.closest("[data-no]");
+    const x = el && list.find(d => d.no === +el.dataset.no);
+    if (!x) return;
+    const rows = x.orders.flatMap(o => o.items.map(i => `<tr><td>${fmtIdDate(o.date)}</td><td>${esc(o.type)}</td><td>${esc(o.invoice)}</td><td>${esc(i.article)}</td><td>${esc(i.product)}</td><td class="num">${i.qty}</td><td class="num">${fmtRp(i.sales)}</td></tr>`)).join("");
+    document.getElementById("popContent").innerHTML = `<h3>${esc(x.name)}</h3><div>📱 ${esc(x.phone)} · ${esc(x.from.type)} ➜ ${esc(x.to.type)}</div><div class="tw"><table><thead><tr><th>Tanggal</th><th>Jenis Order</th><th>No Invoice</th><th>Article</th><th>Nama Barang</th><th class="num">Qty</th><th class="num">Value</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    document.getElementById("popModal").classList.add("on");
+  });
+
+  const base = renderTables;
+  renderTables = (...a) => { base(...a); draw(); };
+  draw();
+})();
+</script>
 </body>
 </html>
