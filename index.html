@@ -781,7 +781,7 @@
       </ul>
 
       <div class="sidebar-footer">
-        <div><strong>Auto-Sync:</strong> Aktif (tiap 8 detik)</div>
+        <div><strong>Auto-Sync:</strong> Aktif (tiap 1 menit)</div>
         <div><strong>Format:</strong> Rupiah Penuh</div>
         <div id="lastSyncText">Memuat sinkronisasi...</div>
       </div>
@@ -802,7 +802,7 @@
             ➕ Input Data
           </a>
           <span class="sync-badge loading" id="syncBadge"><span class="sync-dot"></span> Menghubungkan...</span>
-          <button class="btn ghost" id="syncNowBtn" type="button" style="padding:6px 10px;font-size:11.5px;">↻ Sync</button>
+          <button class="btn ghost" id="syncNowBtn" type="button" style="padding:6px 10px;font-size:11.5px;">↻ Sinkron Sekarang</button>
           <div class="period-badge" id="activePeriod">Semua Tanggal</div>
         </div>
       </header>
@@ -1050,6 +1050,7 @@
                     <th class="num">Order</th>
                     <th class="num">% Order</th>
                     <th>Status</th>
+                    <th>Barang yang Dibeli</th>
                   </tr>
                 </thead>
                 <tbody id="customerBody"></tbody>
@@ -1128,7 +1129,7 @@
 
   <script>
     const SHEET_ID = "1TeaCZtG6oq3ZpkoAMwxU6wo-oUL2f5pyeuvWzrKrAF0";
-    const AUTO_SYNC_MS = 8000;
+    const AUTO_SYNC_MS = 60000;
 
     const VIEW_META = {
       overview: { title: "Rekap RR", sub: "Ringkasan utama diambil dari tiap menu & sinkronisasi real-time" },
@@ -1317,11 +1318,12 @@
       const custMap = new Map();
       GROUPED_TRX.forEach(g => {
         const k = `${g.customer}||${g.phone}`;
-        if (!custMap.has(k)) custMap.set(k, { name: g.customer, phone: g.phone, orders: 0 });
+        if (!custMap.has(k)) custMap.set(k, { name: g.customer, phone: g.phone, orders: 0, items: [] });
         custMap.get(k).orders += 1;
+        g.items.forEach(it => custMap.get(k).items.push({ ...it, invoice: g.invoice, order_type: g.order_type }));
       });
       DATA.customers = Array.from(custMap.values()).sort((a, b) => b.orders - a.orders).slice(0, 50).map((c, i) => ({
-        no: i + 1, name: c.name, phone: c.phone, orders: c.orders,
+        no: i + 1, name: c.name, phone: c.phone, orders: c.orders, items: c.items,
         pct: (c.orders / totalOrdCount) * 100,
         status: c.orders >= 5 ? "VIP Repeat" : (c.orders >= 3 ? "Loyal" : "Repeat")
       }));
@@ -1852,9 +1854,18 @@
             <td class="num">${c.orders}</td>
             <td class="num">${fmtPct(c.pct)}</td>
             <td><span class="badge ${badgeClass}">${c.status}</span></td>
+            <td>
+              <div style="max-height:220px;overflow:auto;min-width:640px;">
+                <table style="font-size:11.5px;">
+                  <thead><tr><th>No Invoice</th><th>Jenis Order</th><th>Article</th><th>Nama Barang</th><th class="num">Qty</th><th class="num">Value</th></tr></thead>
+                  <tbody>${c.items.map(it => `<tr><td>${it.invoice}</td><td>${it.order_type}</td><td>${it.article}</td><td>${it.product}</td><td class="num">${it.qty}</td><td class="num">${fmtRp(it.sales)}</td></tr>`).join("")}
+                  <tr><td colspan="4"><strong>Total</strong></td><td class="num"><strong>${c.items.reduce((n, it) => n + it.qty, 0)}</strong></td><td class="num"><strong>${fmtRp(c.items.reduce((n, it) => n + it.sales, 0))}</strong></td></tr></tbody>
+                </table>
+              </div>
+            </td>
           </tr>
         `;
-      }).join("") || `<tr><td colspan="6" class="center">Tidak ada data customer pada filter ini.</td></tr>`;
+      }).join("") || `<tr><td colspan="7" class="center">Tidak ada data customer pada filter ini.</td></tr>`;
 
       const filteredPics = DATA.pics.filter(p => {
         const matchPic = selectedPic === "ALL" || p.name === selectedPic;
@@ -1928,9 +1939,92 @@
     updatePicFilterVisibility();
     applyFilters();
 
-    // Auto-sync on load & every 8s
+    // Auto-sync on load & every 1 minute
     syncFromGoogleSheets();
     setInterval(syncFromGoogleSheets, AUTO_SYNC_MS);
   </script>
+<style>
+  .vt{display:flex;gap:6px;margin:0 0 12px}
+  .vt button{border:1px solid var(--orange);background:#fff;color:var(--orange);border-radius:999px;padding:6px 16px;font-weight:700;cursor:pointer}
+  .vt button.on{background:var(--orange);color:#fff}
+  .fc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+  .fc{position:relative;text-align:left;border:0;border-radius:16px;padding:16px;cursor:pointer;color:#fff;font:inherit;background:linear-gradient(135deg,#1e3a8a,#2563eb);box-shadow:0 6px 16px rgba(0,0,0,.14);transition:transform .18s}
+  .fc:hover,.fc:focus-visible{transform:translateY(-5px) scale(1.02)}
+  .fc.r1{background:linear-gradient(135deg,#c2410c,#f59e0b)}
+  .fc.r2{background:linear-gradient(135deg,#475569,#94a3b8)}
+  .fc.r3{background:linear-gradient(135deg,#92400e,#d97706)}
+  .fc b{display:block;font-size:14px;margin:8px 0;min-height:36px}
+  .fc small{display:block;opacity:.92}
+  .fc i{display:block;height:6px;margin-top:10px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden;font-style:normal}
+  .fc i span{display:block;height:100%;background:#fff}
+  .pm{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(15,23,42,.6)}
+  .pm.on{display:flex}
+  .pm>div{background:#fff;color:#0f172a;border-radius:18px;width:min(860px,100%);max-height:85vh;overflow:auto;padding:20px;animation:pop .22s ease-out}
+  .pm h3{margin:0 0 6px}
+  .pm .x{float:right;border:0;background:#f1f5f9;border-radius:999px;width:34px;height:34px;cursor:pointer;font-size:18px}
+  .pm .tw{overflow:auto;margin-top:12px}
+  #customerBody tr,#productBody tr{cursor:pointer}
+  @keyframes pop{from{transform:scale(.85);opacity:0}}
+</style>
+<div class="pm" id="popModal" role="dialog" aria-modal="true"><div><button class="x" type="button" aria-label="Tutup">×</button><div id="popContent"></div></div></div>
+<script>
+(() => {
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const medal = n => ["🥇","🥈","🥉"][n - 1] || "#" + n;
+  const modes = { customers: "card", products: "card" };
+  const card = (kind, x, title, l1, l2, val, max) =>
+    `<button type="button" class="fc r${x.no}" data-kind="${kind}" data-no="${x.no}"><small>${medal(x.no)}</small><b>${esc(title)}</b><small>${l1}</small><small>${l2}</small><i><span style="width:${max ? val / max * 100 : 0}%"></span></i></button>`;
+
+  const views = {};
+  for (const kind of ["customers", "products"]) {
+    const body = document.getElementById(kind === "customers" ? "customerBody" : "productBody");
+    const wrap = body.closest(".table-wrap");
+    const bar = document.createElement("div"), grid = document.createElement("div");
+    bar.className = "vt"; grid.className = "fc-grid";
+    bar.innerHTML = '<button type="button" data-m="card">🃏 Kartu</button><button type="button" data-m="table">📋 Tabel</button>';
+    wrap.before(bar, grid);
+    const apply = () => {
+      grid.style.display = modes[kind] === "card" ? "grid" : "none";
+      wrap.style.display = modes[kind] === "table" ? "" : "none";
+      bar.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.m === modes[kind]));
+    };
+    bar.onclick = e => { if (e.target.dataset.m) { modes[kind] = e.target.dataset.m; apply(); } };
+    body.addEventListener("click", e => {
+      const tr = e.target.closest("#" + body.id + " > tr");
+      if (tr && tr.cells.length > 1) open(kind, +tr.cells[0].textContent);
+    });
+    grid.onclick = e => { const c = e.target.closest(".fc"); if (c) open(kind, +c.dataset.no); };
+    views[kind] = grid; apply();
+  }
+
+  function draw() {
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    const cs = DATA.customers.filter(c => !q || (c.name + " " + c.phone).toLowerCase().includes(q));
+    const ps = DATA.products.filter(p => !q || (p.name + " " + p.article).toLowerCase().includes(q));
+    const maxC = DATA.customers[0]?.orders, maxP = DATA.products[0]?.qty;
+    views.customers.innerHTML = cs.map(c => card("customers", c, c.name, `🛒 ${c.orders} order · ${esc(c.status)}`, `💰 ${fmtRp(c.items.reduce((n, i) => n + i.sales, 0))}`, c.orders, maxC)).join("") || "Tidak ada data customer.";
+    views.products.innerHTML = ps.map(p => card("products", p, p.name, `📦 ${p.qty} Qty · Article ${esc(p.article)}`, `💰 ${fmtRp(p.total)}`, p.qty, maxP)).join("") || "Tidak ada data produk.";
+  }
+
+  const modal = document.getElementById("popModal");
+  function open(kind, no) {
+    const x = DATA[kind].find(d => d.no === no);
+    if (!x) return;
+    const isC = kind === "customers";
+    const items = isC ? x.items : getFilteredByDate(DATA.rawTransactions).filter(r => r.article === x.article && (r.product || "Produk") === x.name);
+    const head = isC ? `📱 ${esc(x.phone)} · ${x.orders} order · ${esc(x.status)}` : `Article ${esc(x.article)} · ${x.qty} Qty · ${fmtRp(x.total)}`;
+    const rows = items.map(i => `<tr><td>${esc(i.invoice)}</td><td>${esc(i.order_type)}</td><td>${esc(isC ? i.article : i.customer)}</td><td>${esc(isC ? i.product : i.pic)}</td><td class="num">${parseNum(i.qty)}</td><td class="num">${fmtRp(i.sales)}</td></tr>`).join("");
+    document.getElementById("popContent").innerHTML = `<h3>${medal(no)} ${esc(x.name)}</h3><div>${head}</div><div class="tw"><table><thead><tr><th>No Invoice</th><th>Jenis Order</th><th>${isC ? "Article" : "Customer"}</th><th>${isC ? "Nama Barang" : "PIC"}</th><th class="num">Qty</th><th class="num">Value</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    modal.classList.add("on");
+    modal.querySelector(".x").focus();
+  }
+  modal.onclick = e => { if (e.target === modal || e.target.closest(".x")) modal.classList.remove("on"); };
+  document.addEventListener("keydown", e => { if (e.key === "Escape") modal.classList.remove("on"); });
+
+  const base = renderTables;
+  renderTables = (...a) => { base(...a); draw(); };
+  draw();
+})();
+</script>
 </body>
 </html>
