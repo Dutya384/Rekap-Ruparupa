@@ -1528,6 +1528,7 @@
           isoDate: toIsoDate(date),
           order_type: (get("ORDER_NO").match(/^[A-Za-z]+/) || ["-"])[0],
           courier: get("DELIVERY_TYPE") || "Lainnya",
+          status: get("INVOICE_STATUS"),
           member: get("NEW_RETAIL_MEMBER_VOUCHER") || "-",
           nik: get("NIK KARYAWAN") || "-",
           pic: picMap[invoice + "|" + article] || picMap[invoice] || "-",
@@ -2125,6 +2126,61 @@
     document.getElementById("popContent").innerHTML = `<h3>${esc(x.name)}</h3><div>📱 ${esc(x.phone)} · ${esc(x.from.type)} ➜ ${esc(x.to.type)}</div><div class="tw"><table><thead><tr><th>Tanggal</th><th>Jenis Order</th><th>No Invoice</th><th>Article</th><th>Nama Barang</th><th class="num">Qty</th><th class="num">Value</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     document.getElementById("popModal").classList.add("on");
   });
+
+  const base = renderTables;
+  renderTables = (...a) => { base(...a); draw(); };
+  draw();
+})();
+</script>
+<script>
+(() => {
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const PESAN = `Halo Kak, terima kasih sudah berbelanja produk AZKO! 😊
+Semoga barangnya sesuai harapan dan memudahkan aktivitas Kakak sehari-hari.
+Jika ada kendala atau pertanyaan apa pun, Kakak bisa langsung menghubungi kami di:
+📞 Telepon/WA: 0855-1500-582
+Atau kunjungi langsung toko kami:
+📍 AZKO Asia Plaza Tasikmalaya
+Lt. 1 Asia Plaza, Jl. HZ. Mustofa No. 326, Tugujaya, Kec. Cihideung, Kota Tasikmalaya, Jawa Barat 46126
+Ditunggu kunjungan berikutnya ya, Kak! 🙏✨`;
+  const KURIR = /go\s*-?\s*send|gojek|grab\s*-?\s*express|(spx|shopee\s*express).*(instan|prioritas)/i;
+  const title = "Follow Up Customer", sub = "Customer pengiriman instan: SPX Instant/Prioritas, GoSend, Gojek, Grab Express";
+  VIEW_META.followup = { title, sub };
+
+  const last = document.querySelector('.nav-btn[data-view="migration"]');
+  const nav = last.cloneNode(false);
+  nav.dataset.view = "followup"; nav.classList.remove("active");
+  nav.innerHTML = '<span class="nav-icon">💬</span> ' + title;
+  last.after(nav);
+  const panel = document.createElement("section");
+  panel.className = "view-panel"; panel.id = "view-followup";
+  panel.innerHTML = `<div class="card"><div class="card-header"><h2 class="card-title"><span class="dot"></span> ${title}</h2><span class="hint-chip" id="fuCount"></span></div>
+    <div class="table-wrap"><table><thead><tr><th class="center">No</th><th>Tanggal</th><th>No Invoice</th><th>Nama Customer</th><th>No HP</th><th>Jasa Kirim</th><th>Barang</th><th class="num">Value</th><th>WhatsApp</th></tr></thead><tbody id="fuBody"></tbody></table></div></div>`;
+  document.getElementById("view-migration").after(panel);
+  nav.addEventListener("click", () => switchView("followup"));
+
+  // Nomor disensor atau bukan nomor HP tidak bisa di-WA
+  const waNumber = p => {
+    if (String(p).includes("*")) return "";
+    const d = String(p).replace(/\D/g, "").replace(/^0/, "62").replace(/^8/, "628");
+    return /^628\d{7,12}$/.test(d) ? d : "";
+  };
+
+  function draw() {
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    const rows = getFilteredByDate(DATA.rawTransactions).filter(r => KURIR.test(r.courier) && !/cancel|batal/i.test(r.status || ""));
+    const list = getGroupedTransactions(rows).map(g => {
+      const r = rows.find(x => x.invoice === g.invoice && x.receipt === g.receipt);
+      return { ...g, iso: r.isoDate || toIsoDate(r.date) };
+    }).filter(g => !q || [g.customer, g.phone, g.invoice, g.courier].join(" ").toLowerCase().includes(q))
+      .sort((a, b) => b.iso.localeCompare(a.iso));
+    document.getElementById("fuCount").textContent = `${list.length} transaksi`;
+    document.getElementById("fuBody").innerHTML = list.map((g, i) => {
+      const n = waNumber(g.phone);
+      const tombol = n ? `<a class="btn" style="background:#16a34a;color:#fff;text-decoration:none;white-space:nowrap;" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?phone=${n}&text=${encodeURIComponent(PESAN)}">💬 Kirim WA</a>` : '<small>Nomor tidak tersedia</small>';
+      return `<tr><td class="center">${i + 1}</td><td>${fmtIdDate(g.iso)}</td><td>${esc(g.invoice)}</td><td>${esc(g.customer)}</td><td>${esc(g.phone)}</td><td>${esc(g.courier)}</td><td>${g.items.map(it => `${esc(it.product)} (${it.qty})`).join("<br>")}</td><td class="num">${fmtRp(g.sales)}</td><td>${tombol}</td></tr>`;
+    }).join("") || '<tr><td colspan="9" class="center">Belum ada customer pengiriman instan pada filter ini.</td></tr>';
+  }
 
   const base = renderTables;
   renderTables = (...a) => { base(...a); draw(); };
