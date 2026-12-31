@@ -1411,7 +1411,9 @@
 
       // Sales Harian (Bar)
       const dayMap = new Map();
-      filteredRows.forEach(r => {
+      const selStart = document.getElementById("startDate").value;
+      const picked = selStart && selStart === document.getElementById("endDate").value ? selStart : "";
+      (picked ? DATA.rawTransactions : filteredRows).forEach(r => {
         const iso = r.isoDate || toIsoDate(r.date) || "tanpa-tanggal";
         const label = iso !== "tanpa-tanggal" ? fmtIdDate(iso) : (r.date || "-");
         if (!dayMap.has(iso)) dayMap.set(iso, { iso, label, total: 0 });
@@ -1422,7 +1424,7 @@
       document.getElementById("dailySalesBars").innerHTML = dailyList.length ? dailyList.map(d => {
         const pct = Math.max(4, Math.round((d.total / maxDay) * 100));
         return `
-          <div class="bar-row">
+          <div class="bar-row" data-iso="${d.iso}" role="button" tabindex="0" aria-pressed="${d.iso === picked}" title="Klik untuk memilih tanggal ini, klik lagi untuk batal" style="cursor:pointer;border-radius:8px;${d.iso === picked ? "background:#ffedd5;outline:2px solid var(--orange);" : picked ? "opacity:.5;" : ""}">
             <div class="bar-label">${d.label}</div>
             <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
             <div class="bar-val">${fmtRp(d.total)}</div>
@@ -1933,6 +1935,21 @@
       applyFilters();
     });
 
+    function pickDay(e) {
+      const row = e.target.closest("[data-iso]");
+      if (!row || row.dataset.iso === "tanpa-tanggal") return;
+      if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      const start = document.getElementById("startDate"), end = document.getElementById("endDate");
+      const same = start.value === row.dataset.iso && end.value === row.dataset.iso;
+      start.value = end.value = same ? "" : row.dataset.iso;
+      selectedKey = "";
+      document.getElementById("lookupCard").classList.remove("active");
+      applyFilters();
+    }
+    document.getElementById("dailySalesBars").addEventListener("click", pickDay);
+    document.getElementById("dailySalesBars").addEventListener("keydown", pickDay);
+
     // Normalisasi tanggal data awal
     DATA.rawTransactions.forEach(r => { r.isoDate = toIsoDate(r.date); });
     refreshPicDropdown();
@@ -2030,7 +2047,7 @@
 (() => {
   const esc = v => String(v).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const FROM = ["ODIS","ODIT","ODIK"], TO = ["ODI","ODIA","ODIR"];
-  const title = "Customer Migrasi", sub = "Order pertama ODIS/ODIT/ODIK, lalu order berikutnya ODI/ODIA/ODIR (seluruh riwayat Data RR)";
+  const title = "Customer Migrasi", sub = "Order pertama ODIS/ODIT/ODIK, lalu order berikutnya ODI/ODIA/ODIR (filter tanggal mengikuti tanggal beralih)";
   VIEW_META.migration = { title, sub };
 
   const last = document.querySelector('.nav-btn[data-view="customers"]');
@@ -2074,6 +2091,7 @@
       if (!next.length) return;
       list.push({ name: next[next.length - 1].customer, phone: a.phone, from: a, to: next[0], count: next.length, value: next.reduce((n, o) => n + o.sales, 0), orders });
     });
+    list = list.filter(x => getFilteredByDate([{ isoDate: x.to.date }]).length);
     list.sort((a, b) => b.value - a.value);
     list.forEach((x, i) => x.no = i + 1);
   }
