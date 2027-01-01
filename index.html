@@ -2192,5 +2192,31 @@ Silakan mampir kapan saja, tim kami siap bantu pilihkan Inspirasi produk terbaik
   draw();
 })();
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(() => {
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "btn"; btn.textContent = "⬇️ Unduh Excel";
+  btn.style.cssText = "background:#16a34a;color:#fff;margin:0 0 12px";
+  document.getElementById("productBody").closest(".card").querySelector(".vt").before(btn);
+  btn.addEventListener("click", () => {
+    if (!window.XLSX) return alert("Pustaka Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.");
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    const list = DATA.products.filter(p => !q || (p.name + " " + p.article).toLowerCase().includes(q));
+    if (!list.length) return alert("Tidak ada data produk untuk diunduh.");
+    const ws = XLSX.utils.aoa_to_sheet([
+      ["Peringkat", "Article", "Nama Barang", "Qty", "Value Sales (Rp)"],
+      ...list.map(p => [p.no, String(p.article), p.name, p.qty, p.total])
+    ]);
+    ws["!cols"] = [{ wch: 10 }, { wch: 14 }, { wch: 60 }, { wch: 8 }, { wch: 18 }];
+    list.forEach((_, i) => { const c = ws["E" + (i + 2)]; if (c) c.z = "#,##0"; });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Top 100 Produk");
+    const a = document.getElementById("startDate").value, b = document.getElementById("endDate").value;
+    const periode = a || b ? `${a || "awal"}_sd_${b || "akhir"}` : "semua-tanggal";
+    XLSX.writeFile(wb, `Top100_Produk_${periode}.xlsx`);
+  });
+})();
+</script>
 </body>
 </html>
